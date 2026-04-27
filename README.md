@@ -1,20 +1,128 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# EpicBook DevOps Deployment on Azure
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+## 📌 Project Overview
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+EpicBook is a multi-tier web application deployed on Microsoft Azure using modern DevOps practices.
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+This project demonstrates end-to-end automation using:
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+- Terraform for Infrastructure as Code
+- Azure DevOps for CI/CD pipeline automation
+- Ansible for configuration management
+- Nginx as Reverse Proxy
+- Node.js + Express.js application hosting
+- MySQL database setup
+- PM2 process manager for production runtime
+
+---
+
+## 🏗️ Architecture
+
+User Browser  
+↓  
+Frontend VM (Nginx :80)  
+↓ Reverse Proxy  
+Backend VM (Node.js EpicBook :8080 via PM2)  
+↓  
+MySQL Database (bookstore)
+
+---
+
+## 🚀 Technologies Used
+
+| Category | Tools |
+|---------|------|
+| Cloud | Microsoft Azure |
+| IaC | Terraform |
+| CI/CD | Azure DevOps |
+| Config Mgmt | Ansible |
+| Web Server | Nginx |
+| Backend | Node.js / Express.js |
+| Database | MySQL |
+| Process Manager | PM2 |
+| OS | Ubuntu Linux |
+
+---
+
+## ☁️ Infrastructure Provisioned with Terraform
+
+- Resource Group
+- Virtual Network
+- Subnet
+- Network Security Group
+- Public IP Addresses
+- Frontend Virtual Machine
+- Backend Virtual Machine
+- Azure MySQL Flexible Server
+
+---
+
+## 🔄 CI/CD Pipeline using Azure DevOps
+
+- Azure Repos integration
+- Self-hosted agent setup
+- Terraform Init / Plan / Apply pipeline
+- Automated provisioning workflow
+
+---
+
+## ⚙️ Configuration Management using Ansible
+
+### Frontend Server
+
+- Install Nginx
+- Configure Reverse Proxy
+- Restart Nginx
+
+### Backend Server
+
+- Install Node.js
+- Install MySQL
+- Create bookstore database
+- Create DB user
+- Import schema and seed data
+- Clone EpicBook repository
+- Install npm dependencies
+- Configure application settings
+- Deploy app using PM2
+- Enable auto-start after reboot
+
+---
+
+## 🌐 Application Access
+
+Frontend URL:
+http://<Frontend-Public-IP>
+http://52.242.90.145
+
+---
+
+## 📂 Repository Structure
+
+- infra-epicbook → Terraform code
+- theepicbook → Ansible playbooks
+- epicbook-app → Application source code
+
+---
+
+## 🧠 Key Learnings
+
+- Infrastructure provisioning in Azure
+- CI/CD pipeline creation
+- Linux server administration
+- Reverse proxy architecture
+- Configuration management
+- Deployment troubleshooting
+- Idempotent automation design
+
+---
+
+## 📈 Resume Impact
+
+Designed and deployed a production-style multi-tier application on Azure using Terraform, Azure DevOps, and Ansible with automated CI/CD pipelines and reverse proxy architecture.
+
+---
+
+## 👤 Author
+
+Uma Thota
