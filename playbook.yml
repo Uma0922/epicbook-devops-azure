@@ -10,36 +10,162 @@
         state: present
         update_cache: yes
 
-    - name: Start nginx
+    - name: Start and enable nginx
       service:
         name: nginx
         state: started
         enabled: yes
 
+    - name: Configure nginx reverse proxy
+      copy:
+        dest: /etc/nginx/sites-available/default
+        content: |
+          server {
+              listen 80;
+              server_name _;
+
+              location / {
+                  proxy_pass http://20.119.186.236:8080;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection 'upgrade';
+                  proxy_set_header Host $host;
+                  proxy_cache_bypass $http_upgrade;
+              }
+          }
+
+    - name: Test nginx configuration
+      shell: nginx -t
+
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted
+
 - name: Configure Backend Server
   hosts: backend
   become: yes
+
   tasks:
-    - name: Install curl
+    - name: Install required packages
       apt:
-        name: curl
+        name:
+          - curl
+          - nodejs
+          - mysql-server
+          - git
         state: present
         update_cache: yes
 
-    - name: Add NodeSource repo
-      shell: curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+    - name: Start and enable MySQL
+      service:
+        name: mysql
+        state: started
+        enabled: yes
+
+    - name: Create bookstore database
+      shell: mysql -e "CREATE DATABASE IF NOT EXISTS bookstore;"
+
+    - name: Create application DB user
+      shell: |
+        mysql -e "CREATE USER IF NOT EXISTS 'bookuser'@'localhost' IDENTIFIED BY 'Book@123';"
+        mysql -e "GRANT ALL PRIVILEGES ON bookstore.* TO 'bookuser'@'localhost';"
+        mysql -e "FLUSH PRIVILEGES;"
+
+    - name: Copy schema file
+      copy:
+        src: /mnt/d/projects/aure-devops-epicbook/epicbook-app/db/BuyTheBook_Schema.sql
+        dest: /tmp/BuyTheBook_Schema.sql
+
+    - name: Copy author seed file
+      copy:
+        src: /mnt/d/projects/aure-devops-epicbook/epicbook-app/db/author_seed.sql
+        dest: /tmp/author_seed.sql
+
+    - name: Copy books seed file
+      copy:
+        src: /mnt/d/projects/aure-devops-epicbook/epicbook-app/db/books_seed.sql
+        dest: /tmp/books_seed.sql
+
+    - name: Import schema
+      shell: mysql bookstore < /tmp/BuyTheBook_Schema.sql
+      ignore_errors: yes
+
+    - name: Import author data
+      shell: mysql bookstore < /tmp/author_seed.sql
+      ignore_errors: yes
+
+    - name: Import books data
+      shell: mysql bookstore < /tmp/books_seed.sql
+      ignore_errors: yes
+
+    - name: Clone EpicBook repository
+      git:
+        repo: https://github.com/pravinmishraaws/theepicbook.git
+        dest: /home/azureuser/theepicbook
+        version: main
+        force: yes
+
+    - name: Set ownership of app directory
+      file:
+        path: /home/azureuser/theepicbook
+        owner: azureuser
+        group: azureuser
+        recurse: yes
+
+    - name: Update database config file
+      copy:
+        dest: /home/azureuser/theepicbook/config/config.json
+        owner: azureuser
+        group: azureuser
+        content: |
+          {
+            "development": {
+              "username": "bookuser",
+              "password": "Book@123",
+              "database": "bookstore",
+              "host": "127.0.0.1",
+              "dialect": "mysql"
+            },
+            "test": {
+              "username": "root",
+              "password": null,
+              "database": "database_test",
+              "host": "127.0.0.1",
+              "dialect": "mysql"
+            },
+            "production": {
+              "use_env_variable": "JAWSDB_URL",
+              "dialect": "mysql"
+            }
+          }
+
+    - name: Install Node.js dependencies
+      shell: npm install
       args:
-        executable: /bin/bash
+        chdir: /home/azureuser/theepicbook
 
-    - name: Install Node.js
-      apt:
-        name: nodejs
-        state: present
-        update_cache: yes
+    - name: Install PM2 globally
+      npm:
+        name: pm2
+        global: yes
 
-    - name: Check Node version
-      command: node -v
-      register: node_output
+    - name: Stop old PM2 process if exists
+      shell: pm2 delete epicbook
+      become_user: azureuser
+      ignore_errors: yes
 
-    - debug:
-        var: node_output.stdout
+    - name: Start EpicBook app with PM2
+      shell: pm2 start server.js --name epicbook
+      args:
+        chdir: /home/azureuser/theepicbook
+      become_user: azureuser
+
+    - name: Save PM2 process list
+      shell: pm2 save
+      become_user: azureuser
+
+    - name: Enable PM2 startup on boot
+      shell: pm2 startup systemd -u azureuser --hp /home/azureuser
+      become_user: azureuser
+      ignore_errors: yes
